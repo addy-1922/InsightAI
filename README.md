@@ -155,25 +155,3 @@ Authorization: Bearer <access_token>
 ```
 
 Pass `conversation_id` when continuing an existing conversation.
-
-## Deployment
-
-The repository includes a `Procfile` with this WSGI start command:
-
-```bash
-gunicorn config.wsgi:application
-```
-
-Linux build steps are provided in `build.sh`.
-
-Before deploying publicly:
-
-- Set `DJANGO_DEBUG=False`.
-- Configure a strong `DJANGO_SECRET_KEY` through the hosting provider's environment variables.
-- Set `DJANGO_ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS` for the deployed domain.
-- Use HTTPS.
-- Configure PostgreSQL and persistent/object storage for uploaded documents.
-- Make the Ollama service reachable from the application, or configure an authenticated inference provider.
-- Run Django's deployment checks and the automated test suite.
-
-The default database is SQLite and uploaded files are stored on the local filesystem. These are suitable for simple local development, but ephemeral hosting filesystems can lose data during restarts or redeployments. Configure persistent storage and a production database before relying on the deployed service for user data.
