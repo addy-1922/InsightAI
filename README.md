@@ -177,11 +177,3 @@ Before deploying publicly:
 - Run Django's deployment checks and the automated test suite.
 
 The default database is SQLite and uploaded files are stored on the local filesystem. These are suitable for simple local development, but ephemeral hosting filesystems can lose data during restarts or redeployments. Configure persistent storage and a production database before relying on the deployed service for user data.
-
-## Current Limitations
-
-- Scanned or image-only PDFs need OCR; current extraction reads embedded PDF text.
-- DOCX and TXT chunks do not have physical page numbers; PDF page references are retained.
-- Category matching is a TF-IDF similarity baseline, not a supervised classifier trained on a labelled dataset.
-- Keyword extraction uses TF-IDF; topic modelling or clustering can be added with a representative document corpus.
-- AI question answering requires Ollama to be running and the configured model to be available.
