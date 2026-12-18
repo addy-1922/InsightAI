@@ -74,7 +74,7 @@ def _split_text(text, chunk_size=1000, overlap=200):
 
 def chunk_document_pages(text, chunk_size=1000, overlap=200):
     # PDF extraction embeds page markers. Preserve page number in each chunk.
-    marker = re.compile(r"--- Page (\\d+) ---")
+    marker = re.compile(r"--- Page (\d+) ---")
     matches = list(marker.finditer(text))
     if not matches:
         return [(chunk, None) for chunk in _split_text(text, chunk_size, overlap)]
