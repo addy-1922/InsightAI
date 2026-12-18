@@ -103,3 +103,16 @@ SPECTACULAR_SETTINGS = {
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
 }
+
+
+ALLOWED_HOSTS = [
+    "insightai-u8bf.onrender.com",
+    "localhost",
+    "127.0.0.1",
+]
+
+CSRF_TRUSTED_ORIGINS = [
+    "https://insightai-u8bf.onrender.com",
+    "http://localhost:8000",
+    "http://127.0.0.1:8000",
+]
