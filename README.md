@@ -34,6 +34,14 @@ copy .env.example .env
 
 Set a unique `DJANGO_SECRET_KEY` in `.env` before deployment. Django loads the `.env` file through `python-dotenv`; hosting providers should receive the same values as environment variables.
 
+Generate a key locally (do not paste the generated value into GitHub):
+
+```cmd
+python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
+```
+
+Copy the generated value into your local `.env` as `DJANGO_SECRET_KEY=...`. The `.env` file is excluded by `.gitignore`; keep it out of commits. In AWS or another host, set `DJANGO_SECRET_KEY` in the service's environment-variable settings.
+
 ```cmd
 python manage.py migrate
 python manage.py createsuperuser
