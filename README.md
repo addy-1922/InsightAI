@@ -1,46 +1,94 @@
-# InsightAI — Research & Document Intelligence Platform
+# InsightAI
+### Research & Document Intelligence Platform
 
-InsightAI is a Django REST Framework application for uploading documents, extracting text, indexing document chunks with sentence embeddings, semantic retrieval, grounded question answering through Ollama, and lightweight ML-based document insights.
+InsightAI is a document intelligence platform built with **Django** and **Django REST Framework**. It turns uploaded files into searchable knowledge using text extraction, semantic embeddings, retrieval-augmented generation (RAG), and lightweight machine-learning insights.
 
-## Features
+## Overview
 
-- JWT registration, login and refresh.
-- Private per-user document library.
-- PDF, DOCX and TXT uploads (10 MB limit).
-- Text extraction and overlapping chunks; PDF page numbers are retained.
-- Sentence Transformers embeddings (`all-MiniLM-L6-v2`, 384 dimensions).
-- Cosine-similarity semantic search.
-- RAG question answering through a locally running Ollama model, with source chunk/page references.
-- Conversation history per document.
-- TF-IDF document category matching and keyword extraction.
-- Semantic document comparison.
-- Responsive browser dashboard.
-- Django admin, API throttling and environment-based secrets.
+Upload a document, process its contents, create semantic embeddings, and ask questions grounded in the document. Each user's document library and conversations are kept separate.
 
-## Requirements
+## Key Features
 
-- Use the Python environment in which the existing PyTorch and Sentence Transformers packages are working. This codebase was supplied with a Python 3.15 Windows virtual environment; verify wheel availability before rebuilding that environment.
-- Ollama for AI answer generation (optional for upload, embeddings, semantic search and ML insights).
+- **Document management:** Upload PDF, DOCX, and TXT files (10 MB limit) to a private per-user library.
+- **Text extraction:** Extract document text and split it into overlapping chunks; retain PDF page references.
+- **Semantic indexing:** Generate 384-dimensional embeddings with Sentence Transformers (`all-MiniLM-L6-v2`).
+- **Semantic search:** Retrieve relevant document chunks using cosine similarity.
+- **AI question answering:** Ask document-grounded questions through Ollama-powered RAG, with source chunk/page references.
+- **Conversation history:** Keep and retrieve conversations associated with documents.
+- **ML insights:** Explore TF-IDF-based category matching, keyword extraction, and document comparison.
+- **Authentication and API:** JWT authentication, Django admin, and API throttling.
+- **Web interface:** Responsive browser dashboard for document workflows.
 
-## Windows setup
+## Technology Stack
+
+| Area | Technologies |
+|---|---|
+| Backend | Python, Django, Django REST Framework |
+| Authentication | JSON Web Tokens (JWT) |
+| Document processing | PyMuPDF, python-docx |
+| Embeddings | Sentence Transformers, PyTorch |
+| Search | Cosine similarity |
+| RAG / LLM | Ollama |
+| ML insights | scikit-learn, TF-IDF |
+| API documentation | drf-spectacular |
+| Static files / server | WhiteNoise, Gunicorn |
+| Local database | SQLite |
+
+## Getting Started
+
+### Prerequisites
+
+- Python version compatible with the packages in `requirements.txt`.
+- Git.
+- Ollama for AI-generated answers (optional for document upload, processing, embeddings, semantic search, and ML insights).
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/addy-1922/InsightAI.git
+cd InsightAI
+```
+
+### 2. Create and activate a virtual environment (Windows)
 
 ```cmd
 python -m venv venv
 venv\Scripts\activate
 python -m pip install --upgrade pip
 pip install -r requirements.txt
+```
+
+> PyTorch and Sentence Transformers can be sensitive to Python and platform versions. If installation fails, use a Python version for which compatible wheels are available for the dependencies in `requirements.txt`.
+
+### 3. Configure environment variables
+
+Create your local environment file:
+
+```cmd
 copy .env.example .env
 ```
 
-Set a unique `DJANGO_SECRET_KEY` in `.env` before deployment. Django loads the `.env` file through `python-dotenv`; hosting providers should receive the same values as environment variables.
-
-Generate a key locally (do not paste the generated value into GitHub):
+Generate a strong Django secret key:
 
 ```cmd
 python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
 ```
 
-Copy the generated value into your local `.env` as `DJANGO_SECRET_KEY=...`. The `.env` file is excluded by `.gitignore`; keep it out of commits. In AWS or another host, set `DJANGO_SECRET_KEY` in the service's environment-variable settings.
+Add the generated value to `.env`:
+
+```env
+DJANGO_SECRET_KEY=your-generated-secret-key
+DJANGO_DEBUG=True
+DJANGO_ALLOWED_HOSTS=127.0.0.1,localhost
+CSRF_TRUSTED_ORIGINS=
+CORS_ALLOWED_ORIGINS=
+OLLAMA_BASE_URL=http://localhost:11434
+OLLAMA_MODEL=llama3.2:3b
+```
+
+**Security:** Never commit `.env` or paste a real secret key into this README or GitHub. The repository's `.gitignore` excludes `.env`. For deployment, configure `DJANGO_SECRET_KEY` and the other required values in your hosting provider's environment-variable settings.
+
+### 4. Set up the database and run the server
 
 ```cmd
 python manage.py migrate
@@ -48,51 +96,56 @@ python manage.py createsuperuser
 python manage.py runserver
 ```
 
-Open `http://127.0.0.1:8000/`.
+Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/).
 
-## Ollama setup
+## Ollama Configuration
 
-Install and start Ollama, then pull the configured model:
+Install and start [Ollama](https://ollama.com/), then download the default model:
 
-```cmd
+```bash
 ollama pull llama3.2:3b
 ollama list
 ```
 
-For lower-memory systems, use a smaller available model and set `OLLAMA_MODEL` accordingly. The default Ollama URL is `http://localhost:11434`.
+The default Ollama endpoint is `http://localhost:11434`. Change `OLLAMA_MODEL` in your environment if you use a different model. For a deployed application, Ollama must run on a service reachable by the application; your development machine's localhost is not reachable from a remote server.
 
-## API quick reference
+## How the Document Workflow Works
 
-All endpoints except registration, login, token refresh and the web dashboard require a JWT access token in the `Authorization: Bearer <access>` header.
+1. Register and log in to obtain a JWT access token.
+2. Upload a PDF, DOCX, or TXT file.
+3. Process the document to extract its text.
+4. Create overlapping text chunks.
+5. Generate embeddings for those chunks.
+6. Search semantically or ask a question using the RAG endpoint.
 
-| Method | Endpoint | Purpose |
+The dashboard's **Process + Index** action runs the processing, chunking, and embedding steps in sequence.
+
+## API Reference
+
+Except for registration, login, token refresh, and the web dashboard, API endpoints require a JWT access token:
+
+```http
+Authorization: Bearer <access_token>
+```
+
+| Method | Endpoint | Description |
 |---|---|---|
-| POST | `/api/auth/register/` | Create account |
+| POST | `/api/auth/register/` | Create an account |
 | POST | `/api/auth/login/` | Obtain JWT tokens |
-| POST | `/api/auth/token/refresh/` | Refresh access token |
-| GET/POST | `/api/documents/` | List or upload documents |
-| GET/DELETE | `/api/documents/{id}/` | Retrieve or delete owned document |
-| POST | `/api/documents/{id}/process/` | Extract text |
-| POST | `/api/documents/{id}/chunks/` | Create chunks |
+| POST | `/api/auth/token/refresh/` | Refresh an access token |
+| GET / POST | `/api/documents/` | List or upload documents |
+| GET / DELETE | `/api/documents/{id}/` | Retrieve or delete an owned document |
+| POST | `/api/documents/{id}/process/` | Extract document text |
+| POST | `/api/documents/{id}/chunks/` | Create text chunks |
 | POST | `/api/documents/{id}/embeddings/` | Generate embeddings |
-| POST | `/api/documents/{id}/search/` | Semantic search |
-| POST | `/api/rag/documents/{id}/ask/` | Ask document question |
+| POST | `/api/documents/{id}/search/` | Search document chunks |
+| POST | `/api/rag/documents/{id}/ask/` | Ask a question about a document |
 | GET | `/api/rag/conversations/` | List conversations |
-| GET/DELETE | `/api/rag/conversations/{id}/` | Retrieve or delete conversation |
-| GET | `/api/ml/documents/{id}/analyze/` | Category, keywords and stats |
+| GET / DELETE | `/api/rag/conversations/{id}/` | Retrieve or delete a conversation |
+| GET | `/api/ml/documents/{id}/analyze/` | Get category, keyword, and document insights |
 | POST | `/api/ml/documents/compare/` | Compare two owned documents |
 
-### Upload and index flow
-
-1. Upload using `multipart/form-data` fields `title` and `file`.
-2. Call `POST /api/documents/{id}/process/`.
-3. Call `POST /api/documents/{id}/chunks/`.
-4. Call `POST /api/documents/{id}/embeddings/`.
-5. Use semantic search or the RAG endpoint.
-
-The dashboard's **Process + Index** button performs steps 2–4 in sequence.
-
-### RAG request
+### Example RAG request
 
 ```json
 {
@@ -101,32 +154,50 @@ The dashboard's **Process + Index** button performs steps 2–4 in sequence.
 }
 ```
 
-Optionally include `conversation_id` to continue an existing conversation.
+Pass `conversation_id` when continuing an existing conversation.
 
-## Notes and limitations
+## Deployment
 
-- Scanned/image-only PDFs require OCR; current extraction reads embedded PDF text.
-- DOCX/TXT chunks do not have physical page numbers. PDF page references are preserved.
-- Category matching is a TF-IDF similarity baseline, not a supervised model trained on a labelled corpus.
-- Keyword extraction uses TF-IDF. Topic modelling/clustering can be added after collecting representative documents.
-- RAG requires Ollama to be running and the selected model to be pulled.
-- SQLite is used by default for simple local setup. For production with concurrent users, configure PostgreSQL and persistent media storage.
-- Do not commit `.env`, `db.sqlite3`, uploaded documents, model caches, or virtual environments.
-
-## Deployment notes
-
-A WSGI start command is included in `Procfile`:
+The repository includes a `Procfile` with this WSGI start command:
 
 ```bash
 gunicorn config.wsgi:application
 ```
 
-Build steps for a Linux host are in `build.sh`. The default SQLite database and uploaded files live on the local filesystem; a host with ephemeral filesystems will lose them on redeploy/restart. Configure a persistent disk or move to a managed database and object storage before public production use. Ollama must be reachable from the web service; a local Ollama process on a developer laptop is not reachable by a hosted Render instance.
+Linux build steps are provided in `build.sh`.
 
-## Production checklist
+Before deploying publicly:
 
-- Set `DJANGO_DEBUG=False`, `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`.
-- Configure HTTPS, persistent database and media storage.
-- Add a production database (PostgreSQL recommended).
-- Host Ollama on an accessible private service or replace it with an authenticated hosted inference provider.
-- Run `python manage.py check --deploy` and automated tests.
+- Set `DJANGO_DEBUG=False`.
+- Configure a strong `DJANGO_SECRET_KEY` through the hosting provider's environment variables.
+- Set `DJANGO_ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS` for the deployed domain.
+- Use HTTPS.
+- Configure PostgreSQL and persistent/object storage for uploaded documents.
+- Make the Ollama service reachable from the application, or configure an authenticated inference provider.
+- Run Django's deployment checks and the automated test suite.
+
+The default database is SQLite and uploaded files are stored on the local filesystem. These are suitable for simple local development, but ephemeral hosting filesystems can lose data during restarts or redeployments. Configure persistent storage and a production database before relying on the deployed service for user data.
+
+## Current Limitations
+
+- Scanned or image-only PDFs need OCR; current extraction reads embedded PDF text.
+- DOCX and TXT chunks do not have physical page numbers; PDF page references are retained.
+- Category matching is a TF-IDF similarity baseline, not a supervised classifier trained on a labelled dataset.
+- Keyword extraction uses TF-IDF; topic modelling or clustering can be added with a representative document corpus.
+- AI question answering requires Ollama to be running and the configured model to be available.
+
+## Production Readiness Checklist
+
+- [ ] Set `DJANGO_DEBUG=False`.
+- [ ] Configure `DJANGO_SECRET_KEY` as a host environment variable.
+- [ ] Configure `DJANGO_ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS`.
+- [ ] Enable HTTPS and secure deployment settings.
+- [ ] Configure PostgreSQL.
+- [ ] Configure persistent media/object storage and backups.
+- [ ] Configure a reachable, secured LLM inference service.
+- [ ] Run `python manage.py check --deploy`.
+- [ ] Run automated tests against the deployment configuration.
+
+---
+
+**Repository:** [addy-1922/InsightAI](https://github.com/addy-1922/InsightAI)
