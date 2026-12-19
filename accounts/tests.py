@@ -46,6 +46,13 @@ class AuthenticationAPITests(TestCase):
         self.assertEqual(current_user.status_code, 200)
         self.assertEqual(current_user.data["username"], self.username)
 
+    def test_login_recovers_when_expired_access_cookie_is_present(self):
+        self.client.cookies["insight_access"] = "expired.invalid.token"
+        response = self.client.post("/api/auth/login/", {
+            "username": self.username, "password": self.password
+        }, format="json")
+        self.assertEqual(response.status_code, 200)
+
     def test_login_requires_csrf_token(self):
         client = APIClient(enforce_csrf_checks=True)
         denied = client.post("/api/auth/login/", {
