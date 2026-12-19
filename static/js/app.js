@@ -158,7 +158,7 @@ async function loadDocuments() {
   try {
     documents = await api("/api/documents/");
     renderDocuments();
-  } catch (error) { if (accessToken) toast(error.message); }
+  } catch (error) { toast(error.message); }
 }
 function fileType(doc) { return (doc.file_type || "FILE").toUpperCase().slice(0,4); }
 function createDocRow(doc) {
