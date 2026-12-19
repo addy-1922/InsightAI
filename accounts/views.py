@@ -20,7 +20,7 @@ def set_auth_cookies(response, access_token, refresh_token=None):
     response.set_cookie(
         settings.JWT_ACCESS_COOKIE, str(access_token),
         max_age=access_age, httponly=True, secure=settings.JWT_COOKIE_SECURE,
-        samesite=settings.JWT_COOKIE_SAMESITE, path="/",
+        samesite=settings.JWT_COOKIE_SAMESITE, path="/api/",
     )
     if refresh_token:
         refresh_age = int(settings.SIMPLE_JWT["REFRESH_TOKEN_LIFETIME"].total_seconds())
@@ -32,7 +32,7 @@ def set_auth_cookies(response, access_token, refresh_token=None):
 
 
 def clear_auth_cookies(response):
-    response.delete_cookie(settings.JWT_ACCESS_COOKIE, path="/", samesite=settings.JWT_COOKIE_SAMESITE)
+    response.delete_cookie(settings.JWT_ACCESS_COOKIE, path="/api/", samesite=settings.JWT_COOKIE_SAMESITE)
     response.delete_cookie(
         settings.JWT_REFRESH_COOKIE, path="/api/auth/token/",
         samesite=settings.JWT_COOKIE_SAMESITE,
