@@ -94,7 +94,7 @@ class AuthenticationAPITests(TestCase):
         self.client.post("/api/auth/login/", {
             "username": self.username, "password": self.password
         }, format="json")
-        response = self.client.post("/api/auth/logout/", {}, format="json")
+        response = self.client.post("/api/auth/token/logout/", {}, format="json")
         self.assertEqual(response.status_code, 204)
         self.assertEqual(response.cookies["insight_access"].value, "")
         self.assertEqual(response.cookies["insight_refresh"].value, "")
