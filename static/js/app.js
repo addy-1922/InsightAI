@@ -124,7 +124,7 @@ $("authForm").addEventListener("submit", async (event) => {
 });
 async function logout() {
   try {
-    await fetch("/api/auth/logout/", {
+    await fetch("/api/auth/token/logout/", {
       method: "POST",
       headers: csrfHeaders(),
       credentials: "same-origin"
