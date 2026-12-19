@@ -5,8 +5,9 @@ from rest_framework.test import APIClient
 from accounts.models import User
 from .models import Document
 from .serializers import DocumentSerializer
+from django.test import override_settings
 
-
+@override_settings(SECURE_SSL_REDIRECT=False)
 class DocumentOwnershipTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(
