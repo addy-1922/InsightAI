@@ -62,7 +62,7 @@ class DocumentSerializer(serializers.ModelSerializer):
                 if b"\x00" in content:
                     raise ValueError("Text files must not contain binary data.")
                 content.decode("utf-8-sig")
-        except (ValueError, UnicodeDecodeError, zipfile.BadZipFile, RuntimeError) as error:
+        except Exception as error:
             raise serializers.ValidationError("The uploaded file is invalid or does not match its file type.") from error
 
         return uploaded_file
