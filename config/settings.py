@@ -4,6 +4,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 from django.core.exceptions import ImproperlyConfigured
+from django.utils.csp import CSP
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
@@ -49,6 +50,7 @@ TEMPLATES = [{
         "django.template.context_processors.request",
         "django.contrib.auth.context_processors.auth",
         "django.contrib.messages.context_processors.messages",
+        "django.template.context_processors.csp",
     ]},
 }]
 WSGI_APPLICATION = "config.wsgi.application"
@@ -143,8 +145,8 @@ SECURE_CSP = {
     "frame-ancestors": ["'none'"],
     "img-src": ["'self'", "data:"],
     "object-src": ["'none'"],
-    "script-src": ["'self'"],
-    "style-src": ["'self'", "https://fonts.googleapis.com"],
+    "script-src": ["'self'", CSP.NONCE],
+    "style-src": ["'self'", CSP.NONCE, "https://fonts.googleapis.com"],
 }
 
 OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/")
