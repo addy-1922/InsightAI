@@ -128,7 +128,9 @@ Except for registration and login, API endpoints require the HttpOnly access-tok
 |---|---|---|
 | POST | `/api/auth/register/` | Create an account |
 | POST | `/api/auth/login/` | Sign in and set HttpOnly authentication cookies |
-| POST | `/api/auth/token/refresh/` | Rotate the HttpOnly refresh token and issue a new access token |\n| GET | `/api/auth/me/` | Get the signed-in user's basic profile |\n| POST | `/api/auth/logout/` | Revoke the refresh token and clear authentication cookies |
+| POST | `/api/auth/token/refresh/` | Rotate the HttpOnly refresh token and issue a new access token |
+| GET | `/api/auth/me/` | Get the signed-in user's basic profile |
+| POST | `/api/auth/logout/` | Revoke the refresh token and clear authentication cookies |
 | GET / POST | `/api/documents/` | List or upload documents |
 | GET / DELETE | `/api/documents/{id}/` | Retrieve or delete an owned document |
 | POST | `/api/documents/{id}/process/` | Extract document text |
