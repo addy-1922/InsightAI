@@ -1,3 +1,5 @@
+import logging
+
 from rest_framework import generics, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.parsers import MultiPartParser, FormParser
@@ -9,6 +11,9 @@ from .models import Document
 from .serializers import DocumentSerializer, SemanticSearchSerializer
 from .embedding_service import search_similar_chunks, generate_embeddings
 from .services import extract_document_text, create_document_chunks
+
+
+logger = logging.getLogger(__name__)
 
 
 class DocumentListCreateView(generics.ListCreateAPIView):
@@ -80,16 +85,12 @@ class DocumentProcessView(APIView):
                 "preview": extracted_text[:500]
             })
 
-        except Exception as error:
-
+        except Exception:
+            logger.exception("Document processing failed for document_id=%s", document.pk)
             document.processing_status = Document.ProcessingStatus.FAILED
-
-            document.save(
-                update_fields=['processing_status']
-            )
-
+            document.save(update_fields=["processing_status"])
             return Response({
-                "error": str(error),
+                "error": "Document processing failed. Verify that the file is valid and try again.",
                 "processing_status": document.processing_status
             }, status=status.HTTP_400_BAD_REQUEST)
 
