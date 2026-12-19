@@ -13,7 +13,7 @@ Upload a document, process its contents, create semantic embeddings, and ask que
 - **Text extraction:** Extract document text and split it into overlapping chunks; retain PDF page references.
 - **Semantic indexing:** Generate 384-dimensional embeddings with Sentence Transformers (`all-MiniLM-L6-v2`).
 - **Semantic search:** Retrieve relevant document chunks using cosine similarity.
-- **AI question answering:** Ask document-grounded questions through Ollama-powered RAG, with source chunk/page references.
+- **AI question answering:** Ask document-grounded questions through Anthropic-powered RAG, with source chunk/page references.
 - **Conversation history:** Keep and retrieve conversations associated with documents.
 - **ML insights:** Explore TF-IDF-based category matching, keyword extraction, and document comparison.
 - **Authentication and API:** JWT authentication, Django admin, and API throttling.
@@ -28,7 +28,7 @@ Upload a document, process its contents, create semantic embeddings, and ask que
 | Document processing | PyMuPDF, python-docx |
 | Embeddings | Sentence Transformers, PyTorch |
 | Search | Cosine similarity |
-| RAG / LLM | Ollama |
+| RAG / LLM | Anthropic API |
 | ML insights | scikit-learn, TF-IDF |
 | API documentation | drf-spectacular |
 | Static files / server | WhiteNoise, Gunicorn |
@@ -40,7 +40,7 @@ Upload a document, process its contents, create semantic embeddings, and ask que
 
 - Python version compatible with the packages in `requirements.txt`.
 - Git.
-- Ollama for AI-generated answers (optional for document upload, processing, embeddings, semantic search, and ML insights).
+- An Anthropic API key for AI-generated answers (optional for document upload, processing, embeddings, semantic search, and ML insights).
 
 ### 1. Clone the repository
 
@@ -82,8 +82,8 @@ DJANGO_DEBUG=True
 DJANGO_ALLOWED_HOSTS=127.0.0.1,localhost
 CSRF_TRUSTED_ORIGINS=
 CORS_ALLOWED_ORIGINS=
-OLLAMA_BASE_URL=http://localhost:11434
-OLLAMA_MODEL=llama3.2:3b
+ANTHROPIC_API_KEY=your-anthropic-api-key
+ANTHROPIC_MODEL=claude-sonnet-4-5-20250929
 ```
 
 **Security:** Never commit `.env` or paste a real secret key into this README or GitHub. The repository's `.gitignore` excludes `.env`. For deployment, configure `DJANGO_SECRET_KEY` and the other required values in your hosting provider's environment-variable settings.
@@ -98,16 +98,9 @@ python manage.py runserver
 
 Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/).
 
-## Ollama Configuration
+## Anthropic Configuration
 
-Install and start [Ollama](https://ollama.com/), then download the default model:
-
-```bash
-ollama pull llama3.2:3b
-ollama list
-```
-
-The default Ollama endpoint is `http://localhost:11434`. Change `OLLAMA_MODEL` in your environment if you use a different model. For a deployed application, Ollama must run on a service reachable by the application; your development machine's localhost is not reachable from a remote server.
+Create an API key in the [Anthropic Console](https://console.anthropic.com/settings/keys) and set `ANTHROPIC_API_KEY` in your local `.env` file or hosting provider's environment settings. The default model is configured by `ANTHROPIC_MODEL`; change it only to a model available to your Anthropic account. Never commit a real API key to GitHub.
 
 ## How the Document Workflow Works
 
