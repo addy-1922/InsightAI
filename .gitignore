@@ -1,9 +1,13 @@
 .env
+.env.*
+!.env.example
 venv/
 .venv/
 __pycache__/
 *.py[cod]
 *.sqlite3
+*.sqlite3-journal
+*.db
 media/
 staticfiles/
 .pytest_cache/
@@ -17,3 +21,6 @@ logs/
 .ruff_cache/
 .pyright/
 Thumbs.db
+*.pem
+*.key
+secrets/
