@@ -17,10 +17,6 @@ from .serializers import RegisterSerializer
 
 def set_auth_cookies(response, access_token, refresh_token=None):
     access_age = int(settings.SIMPLE_JWT["ACCESS_TOKEN_LIFETIME"].total_seconds())
-    # Remove any legacy root-scoped cookie before setting the API-scoped cookie.
-    response.delete_cookie(
-        settings.JWT_ACCESS_COOKIE, path="/", samesite=settings.JWT_COOKIE_SAMESITE
-    )
     response.set_cookie(
         settings.JWT_ACCESS_COOKIE, str(access_token),
         max_age=access_age, httponly=True, secure=settings.JWT_COOKIE_SECURE,
@@ -37,7 +33,6 @@ def set_auth_cookies(response, access_token, refresh_token=None):
 
 def clear_auth_cookies(response):
     response.delete_cookie(settings.JWT_ACCESS_COOKIE, path="/api/", samesite=settings.JWT_COOKIE_SAMESITE)
-    response.delete_cookie(settings.JWT_ACCESS_COOKIE, path="/", samesite=settings.JWT_COOKIE_SAMESITE)
     response.delete_cookie(
         settings.JWT_REFRESH_COOKIE, path="/api/auth/token/",
         samesite=settings.JWT_COOKIE_SAMESITE,
