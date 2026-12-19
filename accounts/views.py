@@ -41,6 +41,7 @@ def clear_auth_cookies(response):
 
 @method_decorator(csrf_protect, name="dispatch")
 class RegisterView(generics.CreateAPIView):
+    authentication_classes = []
     queryset = User.objects.all()
     serializer_class = RegisterSerializer
     permission_classes = [AllowAny]
@@ -50,6 +51,7 @@ class RegisterView(generics.CreateAPIView):
 
 @method_decorator(csrf_protect, name="dispatch")
 class LoginView(APIView):
+    authentication_classes = []
     permission_classes = [AllowAny]
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "auth_login"
@@ -72,6 +74,7 @@ class LoginView(APIView):
 
 @method_decorator(csrf_protect, name="dispatch")
 class TokenRefreshView(APIView):
+    authentication_classes = []
     permission_classes = [AllowAny]
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "auth_refresh"
@@ -104,6 +107,7 @@ class CurrentUserView(APIView):
 
 @method_decorator(csrf_protect, name="dispatch")
 class LogoutView(APIView):
+    authentication_classes = []
     permission_classes = [AllowAny]
 
     def post(self, request):
