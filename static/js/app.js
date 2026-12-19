@@ -3,6 +3,7 @@ localStorage.removeItem("insight_access");
 localStorage.removeItem("insight_refresh");
 localStorage.removeItem("insight_user");
 let currentUser = "Researcher";
+let refreshPromise = null;
 let documents = [];
 let activeConversation = null;
 let registerMode = false;
@@ -41,13 +42,16 @@ async function api(path, options = {}) {
   let data = {};
   try { data = await response.json(); } catch (_) {}
   if (response.status === 401 && path !== "/api/auth/token/refresh/" && !options.noRefresh) {
-    const refreshed = await fetch("/api/auth/token/refresh/", {
-      method: "POST",
-      headers: csrfHeaders({"Content-Type":"application/json"}),
-      credentials: "same-origin"
-    });
+    if (!refreshPromise) {
+      refreshPromise = fetch("/api/auth/token/refresh/", {
+        method: "POST",
+        headers: csrfHeaders({"Content-Type":"application/json"}),
+        credentials: "same-origin"
+      }).finally(() => { refreshPromise = null; });
+    }
+    const refreshed = await refreshPromise;
     if (refreshed.ok) return api(path, {...options, noRefresh: true});
-    clearClientAuth();
+    if (refreshed.status === 401) clearClientAuth();
   }
   if (!response.ok) {
     const detail = data.detail || data.error || Object.values(data).flat().join(" ") || `Request failed (${response.status})`;
