@@ -41,6 +41,8 @@ class AuthenticationAPITests(TestCase):
         self.assertNotIn("refresh", login.data)
         self.assertTrue(login.cookies["insight_access"]["httponly"])
         self.assertTrue(login.cookies["insight_refresh"]["httponly"])
+        self.assertEqual(login.cookies["insight_access"]["path"], "/api/")
+        self.assertEqual(login.cookies["insight_refresh"]["path"], "/api/auth/token/")
 
         current_user = self.client.get("/api/auth/me/")
         self.assertEqual(current_user.status_code, 200)
