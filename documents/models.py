@@ -1,10 +1,12 @@
 from django.conf import settings
 from django.db import models
 import os
+import uuid
 
 
 def document_upload_path(instance, filename):
-    return f"documents/user_{instance.user.id}/{filename}"
+    extension = os.path.splitext(filename)[1].lower()
+    return f"documents/user_{instance.user_id}/{uuid.uuid4().hex}{extension}"
 
 
 class Document(models.Model):
@@ -20,25 +22,16 @@ class Document(models.Model):
         on_delete=models.CASCADE,
         related_name="documents"
     )
-    extracted_text = models.TextField(
-    blank=True,
-    null=True
-)
-
+    extracted_text = models.TextField(blank=True, null=True)
     title = models.CharField(max_length=255)
-
     file = models.FileField(upload_to=document_upload_path)
-
     file_type = models.CharField(max_length=10)
-
     file_size = models.PositiveBigIntegerField()
-
     processing_status = models.CharField(
         max_length=20,
         choices=ProcessingStatus.choices,
         default=ProcessingStatus.PENDING
     )
-
     uploaded_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
@@ -47,6 +40,7 @@ class Document(models.Model):
     def delete(self, *args, **kwargs):
         self.file.delete(save=False)
         super().delete(*args, **kwargs)
+
 
 class DocumentChunk(models.Model):
     document = models.ForeignKey(
@@ -59,7 +53,7 @@ class DocumentChunk(models.Model):
     page_number = models.PositiveIntegerField(null=True, blank=True)
     embedding = models.JSONField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
-    
+
     class Meta:
         ordering = ["chunk_index"]
         unique_together = ("document", "chunk_index")
