@@ -1,7 +1,8 @@
 const API = "";
-let accessToken = localStorage.getItem("insight_access") || "";
-let refreshToken = localStorage.getItem("insight_refresh") || "";
-let currentUser = localStorage.getItem("insight_user") || "Researcher";
+localStorage.removeItem("insight_access");
+localStorage.removeItem("insight_refresh");
+localStorage.removeItem("insight_user");
+let currentUser = "Researcher";
 let documents = [];
 let activeConversation = null;
 let registerMode = false;
@@ -14,26 +15,39 @@ function toast(message) {
   node.classList.add("show");
   setTimeout(() => node.classList.remove("show"), 2800);
 }
-function authHeaders(extra = {}) {
-  return {...extra, ...(accessToken ? {Authorization: `Bearer ${accessToken}`} : {})};
+function getCookie(name) {
+  const prefix = name + "=";
+  const item = document.cookie.split(";").map(value => value.trim()).find(value => value.startsWith(prefix));
+  return item ? decodeURIComponent(item.slice(prefix.length)) : "";
+}
+function csrfHeaders(extra = {}) {
+  const token = getCookie("csrftoken");
+  return token ? {...extra, "X-CSRFToken": token} : extra;
+}
+function clearClientAuth() {
+  currentUser = "Researcher";
+  documents = [];
+  showAuth();
 }
 async function api(path, options = {}) {
-  const headers = authHeaders(options.headers || {});
-  const response = await fetch(API + path, {...options, headers});
+  const method = (options.method || "GET").toUpperCase();
+  const headers = {...(options.headers || {})};
+  if (!["GET", "HEAD", "OPTIONS", "TRACE"].includes(method)) {
+    Object.assign(headers, csrfHeaders());
+  }
+  const response = await fetch(API + path, {
+    ...options, headers, credentials: "same-origin"
+  });
   let data = {};
   try { data = await response.json(); } catch (_) {}
-  if (response.status === 401 && refreshToken && !options.noRefresh) {
+  if (response.status === 401 && path !== "/api/auth/token/refresh/" && !options.noRefresh) {
     const refreshed = await fetch("/api/auth/token/refresh/", {
-      method: "POST", headers: {"Content-Type":"application/json"},
-      body: JSON.stringify({refresh: refreshToken})
+      method: "POST",
+      headers: csrfHeaders({"Content-Type":"application/json"}),
+      credentials: "same-origin"
     });
-    if (refreshed.ok) {
-      const tokens = await refreshed.json();
-      accessToken = tokens.access;
-      localStorage.setItem("insight_access", accessToken);
-      return api(path, {...options, noRefresh: true});
-    }
-    logout();
+    if (refreshed.ok) return api(path, {...options, noRefresh: true});
+    clearClientAuth();
   }
   if (!response.ok) {
     const detail = data.detail || data.error || Object.values(data).flat().join(" ") || `Request failed (${response.status})`;
@@ -60,11 +74,15 @@ function setRegisterMode(value) {
   $("emailField").classList.toggle("hidden", !value);
   $("confirmField").classList.toggle("hidden", !value);
   $("userLabel").textContent = "Username";
-  $("authSubmit").innerHTML = value ? 'Create account <span>→</span>' : 'Sign in <span>→</span>';
-  $("authSwitch").innerHTML = value
-    ? 'Already have an account? <button type="button" class="text-button" id="toggleAuth">Sign in</button>'
-    : 'New to InsightAI? <button type="button" class="text-button" id="toggleAuth">Create an account</button>';
-  $("toggleAuth").addEventListener("click", () => setRegisterMode(!registerMode));
+  $("authSubmit").textContent = value ? "Create account →" : "Sign in →";
+  const switchText = document.createTextNode(value ? "Already have an account? " : "New to InsightAI? ");
+  const switchButton = document.createElement("button");
+  switchButton.type = "button";
+  switchButton.className = "text-button";
+  switchButton.id = "toggleAuth";
+  switchButton.textContent = value ? "Sign in" : "Create an account";
+  switchButton.addEventListener("click", () => setRegisterMode(!registerMode));
+  $("authSwitch").replaceChildren(switchText, switchButton);
   $("authNotice").textContent = "";
 }
 $("toggleAuth").addEventListener("click", () => setRegisterMode(true));
@@ -80,7 +98,9 @@ $("authForm").addEventListener("submit", async (event) => {
       const email = $("emailField").querySelector("input").value.trim();
       const password_confirm = $("confirmField").querySelector("input").value;
       await fetch("/api/auth/register/", {
-        method: "POST", headers: {"Content-Type":"application/json"},
+        method: "POST",
+        headers: csrfHeaders({"Content-Type":"application/json"}),
+        credentials: "same-origin",
         body: JSON.stringify({username, email, password, password_confirm})
       }).then(async r => { const d = await r.json(); if (!r.ok) throw new Error(Object.values(d).flat().join(" ")); return d; });
       toast("Account created. Please sign in.");
@@ -89,26 +109,29 @@ $("authForm").addEventListener("submit", async (event) => {
       $("authNotice").textContent = "Account created. Sign in with your credentials.";
     } else {
       const response = await fetch("/api/auth/login/", {
-        method: "POST", headers: {"Content-Type":"application/json"},
+        method: "POST",
+        headers: csrfHeaders({"Content-Type":"application/json"}),
+        credentials: "same-origin",
         body: JSON.stringify({username, password})
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail || "Invalid username or password.");
-      accessToken = data.access; refreshToken = data.refresh;
-      currentUser = username;
-      localStorage.setItem("insight_access", accessToken);
-      localStorage.setItem("insight_refresh", refreshToken);
-      localStorage.setItem("insight_user", currentUser);
+      currentUser = data.user.username;
       showApp();
     }
   } catch (error) { $("authNotice").textContent = error.message; }
   finally { $("authSubmit").disabled = false; }
 });
-function logout() {
-  accessToken = ""; refreshToken = "";
-  localStorage.removeItem("insight_access");
-  localStorage.removeItem("insight_refresh");
-  showAuth();
+async function logout() {
+  try {
+    await fetch("/api/auth/logout/", {
+      method: "POST",
+      headers: csrfHeaders(),
+      credentials: "same-origin"
+    });
+  } finally {
+    clearClientAuth();
+  }
 }
 $("logoutBtn").addEventListener("click", logout);
 
@@ -288,4 +311,12 @@ $("compareBtn").addEventListener("click", async () => {
   } catch(error) { toast(error.message); }
 });
 
-if (accessToken) showApp(); else showAuth();
+(async function bootstrap() {
+  try {
+    const user = await api("/api/auth/me/");
+    currentUser = user.username;
+    showApp();
+  } catch (_) {
+    showAuth();
+  }
+})();
