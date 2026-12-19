@@ -15,7 +15,7 @@ if len(SECRET_KEY) < 50:
 DEBUG = os.getenv("DJANGO_DEBUG", "False").lower() == "true"
 ALLOWED_HOSTS = [
     host.strip()
-    for host in os.getenv("DJANGO_ALLOWED_HOSTS", "127.0.0.1,localhost").split(",")
+    for host in os.getenv("DJANGO_ALLOWED_HOSTS", "insightai-u8bf.onrender.com,127.0.0.1,localhost").split(",")
     if host.strip()
 ]
 
