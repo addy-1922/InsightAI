@@ -1,65 +1,67 @@
-import json
 import os
-from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
+
+from anthropic import Anthropic, APIError
 
 
 def generate_answer(question, context_chunks, model=None, history=None):
-    base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/")
-    model = model or os.getenv("OLLAMA_MODEL", "llama3.2:3b")
+    api_key = os.getenv("ANTHROPIC_API_KEY", "").strip()
+    if not api_key:
+        raise RuntimeError(
+            "ANTHROPIC_API_KEY is missing. Add it to your environment variables."
+        )
 
     context = "\n\n".join(
-        f"[Source {i+1} | Chunk {item['chunk_index']} | Page {item.get('page_number') or 'N/A'}]\n{item['content']}"
+        f"[Source {i + 1} | Chunk {item['chunk_index']} | Page {item.get('page_number') or 'N/A'}]\n{item['content']}"
         for i, item in enumerate(context_chunks)
     )
-    history_text = ""
+
+    messages = []
     for item in (history or [])[-8:]:
-        role = "USER" if item.role == "user" else "ASSISTANT"
-        history_text += f"\n{role}: {item.content[:1200]}"
+        role = "user" if item.role == "user" else "assistant"
+        content = (item.content or "").strip()
+        if content:
+            messages.append({"role": role, "content": content[:4000]})
 
-    prompt = f"""You are InsightAI, a careful research assistant.
-Answer the user's question using ONLY the supplied document context.
-If the context does not contain the answer, say that the document does not provide enough information.
-Do not invent facts. Cite supporting sources inline as [Source 1], [Source 2].
-Be clear and concise.
+    messages.append({
+        "role": "user",
+        "content": (
+            f"DOCUMENT CONTEXT:\n{context}\n\n"
+            f"USER QUESTION:\n{question}"
+        ),
+    })
 
-DOCUMENT CONTEXT:
-{context}
-
-RECENT CONVERSATION:
-{history_text or 'No previous messages.'}
-
-USER QUESTION:
-{question}
-
-ANSWER:"""
-
-    payload = json.dumps({
-        "model": model,
-        "prompt": prompt,
-        "stream": False,
-        "options": {"temperature": 0.2}
-    }).encode("utf-8")
-    request = Request(
-        f"{base_url}/api/generate",
-        data=payload,
-        headers={"Content-Type": "application/json"},
-        method="POST"
+    system_prompt = (
+        "You are InsightAI, a careful research assistant. "
+        "Answer the user's question using ONLY the supplied document context. "
+        "If the context does not contain the answer, clearly say that the document "
+        "does not provide enough information. Do not invent facts. "
+        "Cite supporting material inline as [Source 1], [Source 2], matching "
+        "the source labels in the document context. Be clear and concise."
     )
+
+    selected_model = model or os.getenv(
+        "ANTHROPIC_MODEL", "claude-sonnet-4-5-20250929"
+    )
+
     try:
-        with urlopen(request, timeout=180) as response:
-            data = json.loads(response.read().decode("utf-8"))
-        answer = data.get("response", "").strip()
+        client = Anthropic(api_key=api_key, timeout=90.0, max_retries=2)
+        response = client.messages.create(
+            model=selected_model,
+            max_tokens=1200,
+            temperature=0.2,
+            system=system_prompt,
+            messages=messages,
+        )
+        answer = "\n".join(
+            block.text for block in response.content
+            if getattr(block, "type", None) == "text"
+        ).strip()
         if not answer:
-            raise RuntimeError("The language model returned an empty answer.")
+            raise RuntimeError("Anthropic returned an empty answer.")
         return answer
-    except HTTPError as exc:
-        detail = exc.read().decode("utf-8", errors="replace")
-        raise RuntimeError(f"Ollama returned HTTP {exc.code}: {detail[:400]}")
-    except URLError as exc:
+    except APIError as exc:
+        status_code = getattr(exc, "status_code", None)
+        detail = getattr(exc, "message", "Request could not be completed.")
         raise RuntimeError(
-            "Cannot connect to Ollama. Start Ollama and pull the configured model "
-            "(default: llama3.2:3b)."
+            f"Anthropic API request failed ({status_code or 'connection error'}): {detail}"
         ) from exc
-    except TimeoutError as exc:
-        raise RuntimeError("Ollama request timed out. Try a smaller model or shorter context.") from exc
