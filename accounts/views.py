@@ -27,14 +27,14 @@ def set_auth_cookies(response, access_token, refresh_token=None):
         response.set_cookie(
             settings.JWT_REFRESH_COOKIE, str(refresh_token),
             max_age=refresh_age, httponly=True, secure=settings.JWT_COOKIE_SECURE,
-            samesite=settings.JWT_COOKIE_SAMESITE, path="/api/auth/",
+            samesite=settings.JWT_COOKIE_SAMESITE, path="/api/auth/token/",
         )
 
 
 def clear_auth_cookies(response):
     response.delete_cookie(settings.JWT_ACCESS_COOKIE, path="/", samesite=settings.JWT_COOKIE_SAMESITE)
     response.delete_cookie(
-        settings.JWT_REFRESH_COOKIE, path="/api/auth/",
+        settings.JWT_REFRESH_COOKIE, path="/api/auth/token/",
         samesite=settings.JWT_COOKIE_SAMESITE,
     )
 
