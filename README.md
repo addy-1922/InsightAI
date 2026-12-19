@@ -16,7 +16,7 @@ Upload a document, process its contents, create semantic embeddings, and ask que
 - **AI question answering:** Ask document-grounded questions through Ollama-powered RAG, with source chunk/page references.
 - **Conversation history:** Keep and retrieve conversations associated with documents.
 - **ML insights:** Explore TF-IDF-based category matching, keyword extraction, and document comparison.
-- **Authentication and API:** JWT authentication, Django admin, and API throttling.
+- **Authentication and API:** JWT authentication in Secure, HttpOnly cookies with CSRF protection, Django admin, and endpoint-specific API throttling.
 - **Web interface:** Responsive browser dashboard for document workflows.
 
 ## Technology Stack
@@ -86,7 +86,7 @@ OLLAMA_BASE_URL=http://localhost:11434
 OLLAMA_MODEL=llama3.2:3b
 ```
 
-**Security:** Never commit `.env` or paste a real secret key into this README or GitHub. The repository's `.gitignore` excludes `.env`. For deployment, configure `DJANGO_SECRET_KEY` and the other required values in your hosting provider's environment-variable settings.
+**Security:** Never commit `.env` or paste a real secret key into this README or GitHub. The repository's `.gitignore` excludes `.env`. For deployment, set `DJANGO_DEBUG=False`, `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, and `CSRF_TRUSTED_ORIGINS` in your hosting provider's environment settings. Use the exact public hostname, without a trailing slash, in the allowed-host list; use the full `https://` origin for CSRF trusted origins. Production HTTPS redirects, HSTS, secure cookies, and a restrictive Content Security Policy are enabled when debug mode is off.
 
 ### 4. Set up the database and run the server
 
@@ -111,7 +111,7 @@ The default Ollama endpoint is `http://localhost:11434`. Change `OLLAMA_MODEL` i
 
 ## How the Document Workflow Works
 
-1. Register and log in to obtain a JWT access token.
+1. Register and log in. The server stores short-lived JWTs in Secure, HttpOnly cookies; browser JavaScript cannot read them.
 2. Upload a PDF, DOCX, or TXT file.
 3. Process the document to extract its text.
 4. Create overlapping text chunks.
@@ -122,17 +122,15 @@ The dashboard's **Process + Index** action runs the processing, chunking, and em
 
 ## API Reference
 
-Except for registration, login, token refresh, and the web dashboard, API endpoints require a JWT access token:
-
-```http
-Authorization: Bearer <access_token>
-```
+Except for registration and login, API endpoints require the HttpOnly access-token cookie. Mutating requests must include the CSRF token in the `X-CSRFToken` header. The browser dashboard handles both automatically; do not copy tokens into JavaScript or local storage.
 
 | Method | Endpoint | Description |
 |---|---|---|
 | POST | `/api/auth/register/` | Create an account |
-| POST | `/api/auth/login/` | Obtain JWT tokens |
-| POST | `/api/auth/token/refresh/` | Refresh an access token |
+| POST | `/api/auth/login/` | Sign in and set HttpOnly authentication cookies |
+| POST | `/api/auth/token/refresh/` | Rotate the HttpOnly refresh token and issue a new access token |
+| GET | `/api/auth/me/` | Get the signed-in user's basic profile |
+| POST | `/api/auth/token/logout/` | Revoke the refresh token and clear authentication cookies |
 | GET / POST | `/api/documents/` | List or upload documents |
 | GET / DELETE | `/api/documents/{id}/` | Retrieve or delete an owned document |
 | POST | `/api/documents/{id}/process/` | Extract document text |
