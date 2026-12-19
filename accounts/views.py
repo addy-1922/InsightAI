@@ -62,7 +62,7 @@ class LoginView(APIView):
         if not isinstance(username, str) or not isinstance(password, str) or not username or not password:
             return Response({"detail": "Username and password are required."}, status=status.HTTP_400_BAD_REQUEST)
 
-        user = authenticate(request, username=username, password=password)
+        user = authenticate(request._request, username=username, password=password)
         if user is None:
             return Response({"detail": "Invalid username or password."}, status=status.HTTP_401_UNAUTHORIZED)
 
