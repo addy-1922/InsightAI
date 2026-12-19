@@ -122,16 +122,12 @@ The dashboard's **Process + Index** action runs the processing, chunking, and em
 
 ## API Reference
 
-Except for registration, login, token refresh, and the web dashboard, API endpoints require a JWT access token:
-
-```http
-Authorization: Bearer <access_token>
-```
+Except for registration and login, API endpoints require the HttpOnly access-token cookie. Mutating requests must include the CSRF token in the `X-CSRFToken` header. The browser dashboard handles both automatically; do not copy tokens into JavaScript or local storage.
 
 | Method | Endpoint | Description |
 |---|---|---|
 | POST | `/api/auth/register/` | Create an account |
-| POST | `/api/auth/login/` | Obtain JWT tokens |
+| POST | `/api/auth/login/` | Sign in and set HttpOnly authentication cookies |
 | POST | `/api/auth/token/refresh/` | Rotate the HttpOnly refresh token and issue a new access token |\n| GET | `/api/auth/me/` | Get the signed-in user's basic profile |\n| POST | `/api/auth/logout/` | Revoke the refresh token and clear authentication cookies |
 | GET / POST | `/api/documents/` | List or upload documents |
 | GET / DELETE | `/api/documents/{id}/` | Retrieve or delete an owned document |
