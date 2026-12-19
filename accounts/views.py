@@ -27,14 +27,14 @@ def set_auth_cookies(response, access_token, refresh_token=None):
         response.set_cookie(
             settings.JWT_REFRESH_COOKIE, str(refresh_token),
             max_age=refresh_age, httponly=True, secure=settings.JWT_COOKIE_SECURE,
-            samesite=settings.JWT_COOKIE_SAMESITE, path="/api/auth/token/refresh/",
+            samesite=settings.JWT_COOKIE_SAMESITE, path="/api/auth/",
         )
 
 
 def clear_auth_cookies(response):
     response.delete_cookie(settings.JWT_ACCESS_COOKIE, path="/", samesite=settings.JWT_COOKIE_SAMESITE)
     response.delete_cookie(
-        settings.JWT_REFRESH_COOKIE, path="/api/auth/token/refresh/",
+        settings.JWT_REFRESH_COOKIE, path="/api/auth/",
         samesite=settings.JWT_COOKIE_SAMESITE,
     )
 
@@ -102,8 +102,9 @@ class CurrentUserView(APIView):
         return Response({"id": request.user.pk, "username": request.user.get_username()})
 
 
+@method_decorator(csrf_protect, name="dispatch")
 class LogoutView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
 
     def post(self, request):
         raw_refresh = request.COOKIES.get(settings.JWT_REFRESH_COOKIE)
