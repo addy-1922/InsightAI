@@ -1,10 +1,11 @@
 from django.core.cache import cache
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
 from .models import User
 
 
+@override_settings(JWT_COOKIE_SECURE=False, CSRF_COOKIE_SECURE=False, SECURE_SSL_REDIRECT=False)
 class AuthenticationAPITests(TestCase):
     def setUp(self):
         cache.clear()
