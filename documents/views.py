@@ -7,7 +7,11 @@ from django.shortcuts import get_object_or_404
 
 from .models import Document
 from .serializers import DocumentSerializer, SemanticSearchSerializer
-from .embedding_service import search_similar_chunks, generate_embeddings
+from .embedding_service import (
+    EMBEDDING_DIMENSIONS,
+    search_similar_chunks,
+    generate_embeddings,
+)
 from .services import extract_document_text, create_document_chunks
 
 
@@ -36,7 +40,6 @@ class DocumentDetailView(generics.RetrieveDestroyAPIView):
         return Document.objects.filter(
             user=self.request.user
         )
-
 
 
 class DocumentProcessView(APIView):
@@ -125,7 +128,7 @@ class DocumentChunkView(APIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-    
+
 class DocumentSearchView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -180,7 +183,8 @@ class DocumentEmbeddingView(APIView):
                 "message": "Embeddings generated successfully.",
                 "document_id": document.id,
                 "embedded_chunks": total,
-                "dimensions": 384
+                "dimensions": EMBEDDING_DIMENSIONS,
+                "model": "gemini-embedding-001",
             })
         except ValueError as error:
             return Response({"error": str(error)}, status=status.HTTP_400_BAD_REQUEST)
