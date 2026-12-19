@@ -14,7 +14,7 @@ services:
         value: "False"
       - key: DJANGO_ALLOWED_HOSTS
         value: "insightai-rag-docker.onrender.com,localhost,127.0.0.1"
-      - key: OLLAMA_BASE_URL
+      - key: ANTHROPIC_API_KEY
         sync: false
-      - key: OLLAMA_MODEL
-        value: "llama3.2:3b"
+      - key: ANTHROPIC_MODEL
+        value: "claude-sonnet-4-5-20250929"
