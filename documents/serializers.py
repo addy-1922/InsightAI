@@ -3,6 +3,7 @@ import os
 import zipfile
 
 import pymupdf
+from docx import Document as DocxDocument
 from rest_framework import serializers
 
 from .models import Document
@@ -58,6 +59,7 @@ class DocumentSerializer(serializers.ModelSerializer):
                     for entry in entries:
                         if entry.compress_size and entry.file_size / entry.compress_size > 100:
                             raise ValueError("DOCX contains an unsafe compressed entry.")
+                DocxDocument(io.BytesIO(content))
             else:
                 if b"\x00" in content:
                     raise ValueError("Text files must not contain binary data.")
