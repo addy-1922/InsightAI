@@ -10,7 +10,14 @@ from documents.embedding_service import search_similar_chunks
 from documents.models import Document
 from .models import ChatMessage, Conversation
 from .serializers import AskQuestionSerializer, ConversationSerializer
-from .services import generate_answer
+from .services import check_llm_health, generate_answer
+
+
+class LLMStatusView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, _request):
+        return Response(check_llm_health())
 
 
 class AskDocumentQuestionView(APIView):

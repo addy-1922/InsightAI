@@ -27,13 +27,17 @@ services:
       CSRF_TRUSTED_ORIGINS: "${CSRF_TRUSTED_ORIGINS:-http://localhost:8000,http://127.0.0.1:8000}"
       DATABASE_URL: "postgresql://insightai:insightai_dev_password@db:5432/insightai"
       DB_SSL_REQUIRE: "False"
+      STORAGE_BACKEND: "${STORAGE_BACKEND:-filesystem}"
+      MEDIA_ROOT: "/var/data/media"
       LLM_PROVIDER: "${LLM_PROVIDER:-ollama}"
+      ALLOW_LOCAL_OLLAMA: "False"
       OLLAMA_BASE_URL: "${OLLAMA_BASE_URL:-http://ollama:11434}"
       OLLAMA_MODEL: "${OLLAMA_MODEL:-llama3.2:3b}"
+      OLLAMA_API_KEY: "${OLLAMA_API_KEY:-}"
       ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"
       ANTHROPIC_MODEL: "${ANTHROPIC_MODEL:-claude-sonnet-4-5-20250929}"
     volumes:
-      - media_data:/app/media
+      - media_data:/var/data/media
     depends_on:
       db:
         condition: service_healthy

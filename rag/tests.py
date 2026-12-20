@@ -7,13 +7,18 @@ from rest_framework.test import APIClient
 from accounts.models import User
 from documents.models import Document
 from .models import ChatMessage, Conversation
-from .services import generate_answer
+from .services import check_llm_health, generate_answer
 
 
 class OllamaServiceTests(SimpleTestCase):
-    @patch.dict("os.environ", {"LLM_PROVIDER": "ollama", "OLLAMA_BASE_URL": "http://localhost:11434"})
+    @patch.dict("os.environ", {
+        "DJANGO_DEBUG": "False",
+        "LLM_PROVIDER": "ollama",
+        "OLLAMA_BASE_URL": "https://ollama.example.com",
+        "OLLAMA_API_KEY": "secret-ollama-token",
+    })
     @patch("rag.services.urlopen")
-    def test_generate_answer_sends_document_context(self, mock_urlopen):
+    def test_generate_answer_sends_context_and_bearer_auth(self, mock_urlopen):
         class FakeResponse:
             def __enter__(self):
                 return self
@@ -33,11 +38,49 @@ class OllamaServiceTests(SimpleTestCase):
         sent_request = mock_urlopen.call_args.args[0]
         payload = json.loads(sent_request.data.decode())
         self.assertIn("Semantic search retrieves relevant passages.", payload["prompt"])
+        self.assertEqual(sent_request.get_header("Authorization"), "Bearer secret-ollama-token")
 
-    @patch.dict("os.environ", {"LLM_PROVIDER": "ollama", "OLLAMA_BASE_URL": "ftp://invalid.host"})
+    @patch.dict("os.environ", {
+        "DJANGO_DEBUG": "False",
+        "ALLOW_LOCAL_OLLAMA": "False",
+        "LLM_PROVIDER": "ollama",
+        "OLLAMA_BASE_URL": "http://localhost:11434",
+    })
+    def test_production_rejects_localhost_ollama(self):
+        with self.assertRaises(RuntimeError):
+            generate_answer("Question?", [{"chunk_index": 0, "page_number": 1, "content": "Text."}])
+
+    @patch.dict("os.environ", {
+        "DJANGO_DEBUG": "False",
+        "LLM_PROVIDER": "ollama",
+        "OLLAMA_BASE_URL": "ftp://invalid.host",
+    })
     def test_invalid_ollama_url_raises_runtime_error(self):
         with self.assertRaises(RuntimeError):
             generate_answer("Question?", [{"chunk_index": 0, "page_number": 1, "content": "Text."}])
+
+    @patch.dict("os.environ", {
+        "DJANGO_DEBUG": "False",
+        "LLM_PROVIDER": "ollama",
+        "OLLAMA_BASE_URL": "https://ollama.example.com",
+        "OLLAMA_MODEL": "llama3.2:3b",
+    })
+    @patch("rag.services.urlopen")
+    def test_check_llm_health_reports_reachable_model(self, mock_urlopen):
+        class FakeResponse:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def read(self):
+                return json.dumps({"models": [{"name": "llama3.2:3b"}]}).encode()
+
+        mock_urlopen.return_value = FakeResponse()
+        status = check_llm_health()
+        self.assertTrue(status["reachable"])
+        self.assertTrue(status["model_available"])
 
 
 class RAGAccessTests(TestCase):

@@ -26,6 +26,8 @@ def csv_env(name):
     ]
 
 
+LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1", "0.0.0.0"}
+
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "").strip()
 if not SECRET_KEY:
     raise ImproperlyConfigured(
@@ -128,14 +130,68 @@ USE_TZ = True
 
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
-STORAGES = {
-    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
-    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
-}
 STATICFILES_DIRS = [BASE_DIR / "static"] if (BASE_DIR / "static").exists() else []
 
+# Persistent document media storage configuration
 MEDIA_URL = "/media/"
-MEDIA_ROOT = BASE_DIR / "media"
+default_media_root = (BASE_DIR / "media").resolve()
+configured_media_root = os.getenv("MEDIA_ROOT", "").strip()
+MEDIA_ROOT = Path(configured_media_root).resolve() if configured_media_root else default_media_root
+STORAGE_BACKEND = os.getenv("STORAGE_BACKEND", "filesystem").strip().lower()
+ALLOW_EPHEMERAL_MEDIA = env_bool("ALLOW_EPHEMERAL_MEDIA", default=False)
+
+if STORAGE_BACKEND == "s3":
+    AWS_STORAGE_BUCKET_NAME = os.getenv("AWS_STORAGE_BUCKET_NAME", "").strip()
+    AWS_ACCESS_KEY_ID = os.getenv("AWS_ACCESS_KEY_ID", "").strip()
+    AWS_SECRET_ACCESS_KEY = os.getenv("AWS_SECRET_ACCESS_KEY", "").strip()
+    AWS_S3_REGION_NAME = os.getenv("AWS_S3_REGION_NAME", "").strip() or None
+    AWS_S3_ENDPOINT_URL = os.getenv("AWS_S3_ENDPOINT_URL", "").strip() or None
+    AWS_S3_LOCATION = os.getenv("AWS_S3_LOCATION", "documents").strip().strip("/")
+    AWS_DEFAULT_ACL = "private"
+    AWS_S3_FILE_OVERWRITE = False
+    AWS_QUERYSTRING_AUTH = True
+    AWS_QUERYSTRING_EXPIRE = 3600
+
+    if not AWS_STORAGE_BUCKET_NAME or not AWS_ACCESS_KEY_ID or not AWS_SECRET_ACCESS_KEY:
+        raise ImproperlyConfigured(
+            "STORAGE_BACKEND=s3 requires AWS_STORAGE_BUCKET_NAME, AWS_ACCESS_KEY_ID, "
+            "and AWS_SECRET_ACCESS_KEY."
+        )
+
+    STORAGES = {
+        "default": {
+            "BACKEND": "storages.backends.s3.S3Storage",
+            "OPTIONS": {
+                "bucket_name": AWS_STORAGE_BUCKET_NAME,
+                "access_key": AWS_ACCESS_KEY_ID,
+                "secret_key": AWS_SECRET_ACCESS_KEY,
+                "region_name": AWS_S3_REGION_NAME,
+                "endpoint_url": AWS_S3_ENDPOINT_URL,
+                "location": AWS_S3_LOCATION,
+                "default_acl": AWS_DEFAULT_ACL,
+                "file_overwrite": AWS_S3_FILE_OVERWRITE,
+                "querystring_auth": AWS_QUERYSTRING_AUTH,
+                "querystring_expire": AWS_QUERYSTRING_EXPIRE,
+            },
+        },
+        "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+    }
+elif STORAGE_BACKEND == "filesystem":
+    if not DEBUG and MEDIA_ROOT == default_media_root and not ALLOW_EPHEMERAL_MEDIA:
+        raise ImproperlyConfigured(
+            "Production cannot use the ephemeral default MEDIA_ROOT. Configure "
+            "STORAGE_BACKEND=s3 (AWS S3/R2/MinIO) or mount a persistent disk and set "
+            "MEDIA_ROOT (e.g. /var/data/media). Set ALLOW_EPHEMERAL_MEDIA=True only to override."
+        )
+    STORAGES = {
+        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+        "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+    }
+else:
+    raise ImproperlyConfigured(
+        f"Unsupported STORAGE_BACKEND '{STORAGE_BACKEND}'. Use 'filesystem' or 's3'."
+    )
+
 DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
 FILE_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
 
@@ -189,10 +245,31 @@ if not DEBUG:
 
 # RAG / LLM configuration
 LLM_PROVIDER = os.getenv("LLM_PROVIDER", "ollama").strip().lower()
-OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").strip()
+ALLOW_LOCAL_OLLAMA = env_bool("ALLOW_LOCAL_OLLAMA", default=False)
+OLLAMA_BASE_URL = os.getenv(
+    "OLLAMA_BASE_URL",
+    "http://localhost:11434" if DEBUG else "",
+).strip()
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.2:3b").strip()
 OLLAMA_TIMEOUT = int(os.getenv("OLLAMA_TIMEOUT", "120"))
+OLLAMA_API_KEY = os.getenv("OLLAMA_API_KEY", "").strip()
 EMBEDDING_MODEL_NAME = os.getenv("EMBEDDING_MODEL_NAME", "all-MiniLM-L6-v2").strip()
+
+if LLM_PROVIDER == "ollama" and not DEBUG:
+    if not OLLAMA_BASE_URL:
+        raise ImproperlyConfigured(
+            "OLLAMA_BASE_URL must be set to a reachable remote http(s):// server in production."
+        )
+    parsed_ollama = urlparse(OLLAMA_BASE_URL)
+    if parsed_ollama.scheme not in {"http", "https"} or not parsed_ollama.hostname:
+        raise ImproperlyConfigured(
+            "OLLAMA_BASE_URL must be a valid http:// or https:// URL."
+        )
+    if parsed_ollama.hostname.lower() in LOOPBACK_HOSTS and not ALLOW_LOCAL_OLLAMA:
+        raise ImproperlyConfigured(
+            "OLLAMA_BASE_URL cannot point to localhost/loopback in production. "
+            "Set a reachable remote Ollama endpoint (or ALLOW_LOCAL_OLLAMA=True only for local testing)."
+        )
 
 SPECTACULAR_SETTINGS = {
     "TITLE": "InsightAI API",

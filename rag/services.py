@@ -5,6 +5,8 @@ from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
 
+LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1", "0.0.0.0"}
+
 SYSTEM_PROMPT = (
     "You are InsightAI, a careful research assistant. "
     "Answer the user's question using ONLY the supplied document context. "
@@ -22,14 +24,78 @@ def _format_context(context_chunks):
     )
 
 
-def _generate_with_ollama(question, context_chunks, model=None, history=None):
-    base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").strip().rstrip("/")
+def _get_validated_ollama_config():
+    debug = os.getenv("DJANGO_DEBUG", "False").strip().lower() in {"1", "true", "yes", "on"}
+    allow_local = os.getenv("ALLOW_LOCAL_OLLAMA", "False").strip().lower() in {"1", "true", "yes", "on"}
+    default_url = "http://localhost:11434" if debug else ""
+    base_url = os.getenv("OLLAMA_BASE_URL", default_url).strip().rstrip("/")
+    if not base_url:
+        raise RuntimeError(
+            "OLLAMA_BASE_URL is not configured. Point it to a reachable remote Ollama server."
+        )
     parsed = urlparse(base_url)
-    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+    if parsed.scheme not in {"http", "https"} or not parsed.hostname:
         raise RuntimeError("OLLAMA_BASE_URL must be a valid http:// or https:// URL.")
-
-    selected_model = model or os.getenv("OLLAMA_MODEL", "llama3.2:3b").strip()
+    if not debug and not allow_local and parsed.hostname.lower() in LOOPBACK_HOSTS:
+        raise RuntimeError(
+            "OLLAMA_BASE_URL points to localhost/loopback, which is unreachable in production."
+        )
+    model = os.getenv("OLLAMA_MODEL", "llama3.2:3b").strip()
     timeout = int(os.getenv("OLLAMA_TIMEOUT", "120"))
+    api_key = os.getenv("OLLAMA_API_KEY", "").strip()
+    return base_url, model, timeout, api_key
+
+
+def _ollama_headers(api_key=""):
+    headers = {"Content-Type": "application/json"}
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
+    return headers
+
+
+def check_llm_health():
+    provider = os.getenv("LLM_PROVIDER", "ollama").strip().lower()
+    if provider == "anthropic":
+        configured = bool(os.getenv("ANTHROPIC_API_KEY", "").strip())
+        return {
+            "provider": "anthropic",
+            "model": os.getenv("ANTHROPIC_MODEL", "claude-sonnet-4-5-20250929"),
+            "configured": configured,
+            "reachable": configured,
+        }
+    if provider != "ollama":
+        return {"provider": provider, "configured": False, "reachable": False, "error": "Unsupported LLM_PROVIDER"}
+
+    try:
+        base_url, model, _timeout, api_key = _get_validated_ollama_config()
+    except RuntimeError as exc:
+        return {"provider": "ollama", "configured": False, "reachable": False, "error": str(exc)}
+
+    request = Request(f"{base_url}/api/tags", headers=_ollama_headers(api_key), method="GET")
+    try:
+        with urlopen(request, timeout=5) as response:
+            data = json.loads(response.read().decode("utf-8"))
+        available_models = [item.get("name") for item in data.get("models", []) if item.get("name")]
+        return {
+            "provider": "ollama",
+            "model": model,
+            "configured": True,
+            "reachable": True,
+            "model_available": any(m == model or m.startswith(f"{model}:") for m in available_models) if available_models else None,
+        }
+    except Exception as exc:
+        return {
+            "provider": "ollama",
+            "model": model,
+            "configured": True,
+            "reachable": False,
+            "error": str(exc),
+        }
+
+
+def _generate_with_ollama(question, context_chunks, model=None, history=None):
+    base_url, default_model, timeout, api_key = _get_validated_ollama_config()
+    selected_model = model or default_model
 
     context = _format_context(context_chunks)
     history_text = ""
@@ -55,7 +121,7 @@ def _generate_with_ollama(question, context_chunks, model=None, history=None):
     request = Request(
         f"{base_url}/api/generate",
         data=payload,
-        headers={"Content-Type": "application/json"},
+        headers=_ollama_headers(api_key),
         method="POST",
     )
     try:
@@ -70,7 +136,8 @@ def _generate_with_ollama(question, context_chunks, model=None, history=None):
         raise RuntimeError(f"Ollama returned HTTP {exc.code}: {detail[:400]}") from exc
     except URLError as exc:
         raise RuntimeError(
-            "Cannot connect to Ollama. Ensure Ollama is running and the configured model is pulled."
+            "Cannot connect to Ollama. Ensure OLLAMA_BASE_URL points to a running server "
+            "and the configured model is pulled."
         ) from exc
     except TimeoutError as exc:
         raise RuntimeError(

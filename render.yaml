@@ -27,12 +27,35 @@ services:
           property: connectionString
       - key: DB_SSL_REQUIRE
         value: "True"
+      # Persistent uploaded document storage via S3-compatible bucket (works on free & paid plans).
+      # Alternative (paid plan >= starter): switch STORAGE_BACKEND=filesystem, set MEDIA_ROOT=/var/data/media,
+      # and attach a Render disk: { name: insightai-media, mountPath: /var/data, sizeGB: 1 }
+      - key: STORAGE_BACKEND
+        value: "s3"
+      - key: AWS_STORAGE_BUCKET_NAME
+        sync: false
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      - key: AWS_S3_REGION_NAME
+        sync: false
+      - key: AWS_S3_ENDPOINT_URL
+        sync: false
+      - key: AWS_S3_LOCATION
+        value: "documents"
+      # Production Ollama configuration — MUST point to a reachable remote HTTPS server (not localhost)
       - key: LLM_PROVIDER
         value: "ollama"
+      - key: ALLOW_LOCAL_OLLAMA
+        value: "False"
       - key: OLLAMA_BASE_URL
         sync: false
       - key: OLLAMA_MODEL
         value: "llama3.2:3b"
+      - key: OLLAMA_API_KEY
+        sync: false
+      # Optional Anthropic fallback (only used if LLM_PROVIDER=anthropic)
       - key: ANTHROPIC_API_KEY
         sync: false
       - key: ANTHROPIC_MODEL
