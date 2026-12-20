@@ -1,8 +1,0 @@
-{
-  "name": "InsightAI — Research Intelligence",
-  "description": "Research and document intelligence platform for uploading PDF, DOCX, and TXT files, extracting semantic chunks, asking document-grounded questions, and running ML insights.",
-  "requestFramePermissions": [],
-  "majorCapabilities": [
-    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
-  ]
-}

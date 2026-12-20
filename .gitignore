@@ -17,3 +17,5 @@ logs/
 .ruff_cache/
 .pyright/
 Thumbs.db
+.aistudio/
+metadata.json

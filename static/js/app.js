@@ -31,6 +31,10 @@ async function api(path, options = {}) {
       const tokens = await refreshed.json();
       accessToken = tokens.access;
       localStorage.setItem("insight_access", accessToken);
+      if (tokens.refresh) {
+        refreshToken = tokens.refresh;
+        localStorage.setItem("insight_refresh", refreshToken);
+      }
       return api(path, {...options, noRefresh: true});
     }
     logout();
@@ -56,7 +60,6 @@ function setRegisterMode(value) {
   registerMode = value;
   $("authTitle").textContent = value ? "Create your account" : "Welcome back";
   $("authSubtitle").textContent = value ? "Set up your private research workspace." : "Sign in to continue to your document intelligence workspace.";
-  $("nameField").classList.toggle("hidden", !value);
   $("emailField").classList.toggle("hidden", !value);
   $("confirmField").classList.toggle("hidden", !value);
   $("userLabel").textContent = "Username";
@@ -104,10 +107,21 @@ $("authForm").addEventListener("submit", async (event) => {
   } catch (error) { $("authNotice").textContent = error.message; }
   finally { $("authSubmit").disabled = false; }
 });
-function logout() {
+async function logout() {
+  const tokenToRevoke = refreshToken;
+  const authToUse = accessToken;
   accessToken = ""; refreshToken = "";
   localStorage.removeItem("insight_access");
   localStorage.removeItem("insight_refresh");
+  if (tokenToRevoke && authToUse) {
+    try {
+      await fetch("/api/auth/logout/", {
+        method: "POST",
+        headers: {"Content-Type": "application/json", Authorization: `Bearer ${authToUse}`},
+        body: JSON.stringify({refresh: tokenToRevoke}),
+      });
+    } catch (_) {}
+  }
   showAuth();
 }
 $("logoutBtn").addEventListener("click", logout);
