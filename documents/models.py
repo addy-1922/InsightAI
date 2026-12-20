@@ -41,9 +41,23 @@ class Document(models.Model):
         return self.title
 
     def delete(self, *args, **kwargs):
-        if self.file:
-            self.file.delete(save=False)
-        super().delete(*args, **kwargs)
+        file_name = self.file.name if self.file else ""
+        storage = self.file.storage if self.file else None
+        result = super().delete(*args, **kwargs)
+        if file_name and storage is not None:
+            import logging
+            from django.db import transaction
+
+            def _remove_file():
+                try:
+                    storage.delete(file_name)
+                except Exception as exc:
+                    logging.getLogger(__name__).warning(
+                        "Failed to delete stored file %s: %s", file_name, exc
+                    )
+
+            transaction.on_commit(_remove_file)
+        return result
 
 
 class DocumentChunk(models.Model):

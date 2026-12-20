@@ -43,7 +43,7 @@ services:
       - key: AWS_S3_ENDPOINT_URL
         sync: false
       - key: AWS_S3_LOCATION
-        value: "documents"
+        value: "media"
       # Production Ollama configuration — MUST point to a reachable remote HTTPS server (not localhost)
       - key: LLM_PROVIDER
         value: "ollama"

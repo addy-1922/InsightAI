@@ -17,7 +17,7 @@ RUN python -m pip install --upgrade pip \
 RUN useradd --create-home --shell /bin/bash appuser
 
 COPY --chown=appuser:appuser . .
-RUN mkdir -p /app/staticfiles /app/media && chown -R appuser:appuser /app/staticfiles /app/media
+RUN mkdir -p /app/staticfiles /app/media /var/data/media && chown -R appuser:appuser /app/staticfiles /app/media /var/data/media
 
 USER appuser
 

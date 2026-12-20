@@ -92,6 +92,7 @@ TEMPLATES = [{
 WSGI_APPLICATION = "config.wsgi.application"
 
 DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
+ALLOW_SQLITE_IN_PROD = env_bool("ALLOW_SQLITE_IN_PROD", default=False)
 if DATABASE_URL:
     parsed_database_url = urlparse(DATABASE_URL)
     if parsed_database_url.scheme not in {"postgres", "postgresql", "postgresql+psycopg"}:
@@ -108,6 +109,11 @@ if DATABASE_URL:
         )
     }
 else:
+    if not DEBUG and not ALLOW_SQLITE_IN_PROD:
+        raise ImproperlyConfigured(
+            "DATABASE_URL must be set to a PostgreSQL URL when DEBUG is False. "
+            "Set ALLOW_SQLITE_IN_PROD=True only for temporary testing."
+        )
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.sqlite3",
@@ -141,13 +147,16 @@ STORAGE_BACKEND = os.getenv("STORAGE_BACKEND", "filesystem").strip().lower()
 ALLOW_EPHEMERAL_MEDIA = env_bool("ALLOW_EPHEMERAL_MEDIA", default=False)
 
 if STORAGE_BACKEND == "s3":
+    INSTALLED_APPS.append("storages")
     AWS_STORAGE_BUCKET_NAME = os.getenv("AWS_STORAGE_BUCKET_NAME", "").strip()
     AWS_ACCESS_KEY_ID = os.getenv("AWS_ACCESS_KEY_ID", "").strip()
     AWS_SECRET_ACCESS_KEY = os.getenv("AWS_SECRET_ACCESS_KEY", "").strip()
     AWS_S3_REGION_NAME = os.getenv("AWS_S3_REGION_NAME", "").strip() or None
     AWS_S3_ENDPOINT_URL = os.getenv("AWS_S3_ENDPOINT_URL", "").strip() or None
-    AWS_S3_LOCATION = os.getenv("AWS_S3_LOCATION", "documents").strip().strip("/")
-    AWS_DEFAULT_ACL = "private"
+    AWS_S3_LOCATION = os.getenv("AWS_S3_LOCATION", "media").strip().strip("/")
+    # None avoids AccessControlListNotSupported on modern AWS S3 (BucketOwnerEnforced) and Cloudflare R2
+    AWS_DEFAULT_ACL = os.getenv("AWS_DEFAULT_ACL", "").strip() or None
+    AWS_S3_SIGNATURE_VERSION = os.getenv("AWS_S3_SIGNATURE_VERSION", "s3v4").strip()
     AWS_S3_FILE_OVERWRITE = False
     AWS_QUERYSTRING_AUTH = True
     AWS_QUERYSTRING_EXPIRE = 3600
@@ -169,6 +178,7 @@ if STORAGE_BACKEND == "s3":
                 "endpoint_url": AWS_S3_ENDPOINT_URL,
                 "location": AWS_S3_LOCATION,
                 "default_acl": AWS_DEFAULT_ACL,
+                "signature_version": AWS_S3_SIGNATURE_VERSION,
                 "file_overwrite": AWS_S3_FILE_OVERWRITE,
                 "querystring_auth": AWS_QUERYSTRING_AUTH,
                 "querystring_expire": AWS_QUERYSTRING_EXPIRE,

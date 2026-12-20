@@ -27,6 +27,13 @@ def _format_context(context_chunks):
 def _get_validated_ollama_config():
     debug = os.getenv("DJANGO_DEBUG", "False").strip().lower() in {"1", "true", "yes", "on"}
     allow_local = os.getenv("ALLOW_LOCAL_OLLAMA", "False").strip().lower() in {"1", "true", "yes", "on"}
+    try:
+        from django.conf import settings as dj_settings
+        if dj_settings.configured:
+            debug = bool(getattr(dj_settings, "DEBUG", debug))
+            allow_local = bool(getattr(dj_settings, "ALLOW_LOCAL_OLLAMA", allow_local))
+    except ImportError:
+        pass
     default_url = "http://localhost:11434" if debug else ""
     base_url = os.getenv("OLLAMA_BASE_URL", default_url).strip().rstrip("/")
     if not base_url:
