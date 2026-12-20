@@ -74,12 +74,15 @@ Generate a strong Django secret key:
 python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
 ```
 
-Add the generated value to `.env`:
+Add the generated value to `.env`. Keep `DJANGO_DEBUG=True` locally and set it to `False` in production.
+
+For PostgreSQL, set `DATABASE_URL` to your provider's PostgreSQL connection string. If it is blank, the app uses SQLite (suitable for local development; production persistence depends on the host's disk configuration).
 
 ```env
 DJANGO_SECRET_KEY=your-generated-secret-key
 DJANGO_DEBUG=True
 DJANGO_ALLOWED_HOSTS=127.0.0.1,localhost
+DATABASE_URL=
 CSRF_TRUSTED_ORIGINS=
 CORS_ALLOWED_ORIGINS=
 ANTHROPIC_API_KEY=your-anthropic-api-key
